@@ -1,0 +1,16 @@
+[build]
+  functions = "netlify/functions"
+  publish = "."
+
+# Приложение Bebra обращается к этим адресам, редирект ведёт на функцию relay
+[[redirects]]
+  from = "/api/chat"
+  to = "/.netlify/functions/relay"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/models"
+  to = "/.netlify/functions/relay"
+  status = 200
+  force = true
