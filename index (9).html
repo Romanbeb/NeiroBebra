@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bebra AI</title>
+<style>
+  :root{
+    --bg:#191a20; --side:#12131a; --panel:#232430; --panel2:#2b2d3a;
+    --text:#eceef4; --dim:#9aa0b0; --accent:#4d6bfe; --accent2:#3d55d8;
+    --bubble:#2f313d; --danger:#e5484d; --ok:#2fbf71;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{font-family:"PT Sans",Arial,sans-serif; background:var(--bg); color:var(--text); display:flex; overflow:hidden;}
+  button{font-family:inherit;}
+
+  /* ---- Сайдбар ---- */
+  #sidebar{width:264px; min-width:264px; background:var(--side); display:flex; flex-direction:column; padding:14px; gap:10px; border-right:1px solid #23242c;}
+  .logo{display:flex; align-items:center; gap:10px; padding:4px 4px 10px;}
+  .logo .mark{width:34px; height:34px; border-radius:9px; background:var(--accent); color:#fff; font-weight:bold; display:flex; align-items:center; justify-content:center; font-size:18px;}
+  .logo .name{font-weight:bold; font-size:17px;}
+  .logo .sub{font-size:12px; color:var(--dim);}
+  #newChatBtn{background:var(--accent); color:#fff; border:none; border-radius:12px; padding:11px 14px; font-size:14px; cursor:pointer; transition:background .2s;}
+  #newChatBtn:hover{background:var(--accent2);}
+  #chatSearch{background:var(--panel); border:1px solid #2e3040; border-radius:10px; color:var(--text); padding:9px 12px; font-size:13px; outline:none;}
+  #chatSearch:focus{border-color:var(--accent);}
+  #chatList{flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:4px;}
+  .chatItem{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:10px; cursor:pointer; color:var(--dim); font-size:13px; transition:background .15s;}
+  .chatItem:hover{background:var(--panel);}
+  .chatItem.active{background:var(--panel2); color:var(--text);}
+  .chatItem .t{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .chatItem .del{opacity:0; color:var(--dim); background:none; border:none; cursor:pointer; font-size:14px; padding:2px 4px; border-radius:6px;}
+  .chatItem:hover .del{opacity:1;}
+  .chatItem .del:hover{color:var(--danger);}
+  .sideFooter{display:flex; gap:8px;}
+  .sideFooter button{flex:1; background:var(--panel); color:var(--dim); border:none; border-radius:10px; padding:9px 0; font-size:13px; cursor:pointer; transition:background .2s;}
+  .sideFooter button:hover{background:var(--panel2); color:var(--text);}
+
+  /* ---- Основная область ---- */
+  #main{flex:1; display:flex; flex-direction:column; min-width:0;}
+  #topbar{display:flex; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:1px solid #23242c;}
+  #topbar .title{font-size:14px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  #burger{display:none; background:none; border:none; color:var(--text); font-size:20px; cursor:pointer; padding:4px 8px;}
+  #clearBtn{background:none; border:none; color:var(--dim); font-size:17px; cursor:pointer; padding:4px 8px; border-radius:8px;}
+  #clearBtn:hover{color:var(--danger); background:var(--panel);}
+  #messages{flex:1; overflow-y:auto; padding:24px 8% 12px; display:flex; flex-direction:column; gap:22px;}
+  .row{display:flex; gap:12px; align-items:flex-start; animation:appear .25s ease;}
+  .row.user{flex-direction:row-reverse;}
+  @keyframes appear{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+  .ava{width:32px; height:32px; min-width:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:14px; color:#fff;}
+  .ava.u{background:#4b4d5c;}
+  .ava.b{background:var(--accent);}
+  .mbody{max-width:78%; min-width:0;}
+  .who{font-size:12px; color:var(--dim); margin-bottom:4px;}
+  .row.user .who{text-align:right;}
+  .mtext{font-size:15px; line-height:1.55; white-space:pre-wrap; word-wrap:break-word;}
+  .row.user .mtext{background:var(--bubble); padding:10px 14px; border-radius:14px 4px 14px 14px;}
+  .mtext a{color:#8aa2ff;}
+  .merr{background:rgba(229,72,77,.12); border:1px solid rgba(229,72,77,.4); color:#ff9a9d; padding:10px 14px; border-radius:12px; font-size:14px; line-height:1.5;}
+  .acts{display:flex; gap:6px; margin-top:7px; opacity:.35; transition:opacity .2s;}
+  .row:hover .acts{opacity:1;}
+  .acts button{background:none; border:1px solid #353746; color:var(--dim); border-radius:8px; font-size:12px; padding:4px 10px; cursor:pointer;}
+  .acts button:hover{color:var(--text); border-color:#4a4d60;}
+  .wikiTag{display:inline-block; font-size:11px; color:#8aa2ff; background:rgba(77,107,254,.12); border:1px solid rgba(77,107,254,.35); border-radius:6px; padding:2px 8px; margin-bottom:6px;}
+
+  /* ---- Приветствие ---- */
+  #welcome{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; color:var(--dim);}
+  #welcome .big{width:64px; height:64px; border-radius:16px; background:var(--accent); color:#fff; font-size:34px; font-weight:bold; display:flex; align-items:center; justify-content:center;}
+  #welcome h1{color:var(--text); font-size:24px;}
+  #welcome p{font-size:14px; max-width:420px; text-align:center; line-height:1.5;}
+
+  /* ---- Ввод ---- */
+  #composer{padding:10px 8% 18px;}
+  .inputWrap{display:flex; align-items:flex-end; gap:10px; background:var(--panel); border:1px solid #2e3040; border-radius:16px; padding:10px 12px; transition:border-color .2s;}
+  .inputWrap:focus-within{border-color:var(--accent);}
+  #input{flex:1; background:none; border:none; outline:none; resize:none; color:var(--text); font-size:15px; line-height:1.45; max-height:160px; font-family:inherit;}
+  #sendBtn{width:36px; height:36px; min-width:36px; border-radius:10px; border:none; background:var(--accent); color:#fff; font-size:16px; cursor:pointer; transition:background .2s;}
+  #sendBtn:hover{background:var(--accent2);}
+  #sendBtn:disabled{background:#3a3c4a; cursor:default;}
+  #sendBtn.stop{background:var(--danger);}
+  #footNote{font-size:11px; color:#6a6f80; padding:6px 4px 0 6px;}
+
+  /* ---- Настройки ---- */
+  #overlay{position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:50; padding:16px;}
+  #overlay.open{display:flex;}
+  #settings{background:var(--side); border:1px solid #2e3040; border-radius:16px; width:100%; max-width:520px; max-height:90vh; overflow-y:auto; padding:22px; display:flex; flex-direction:column; gap:16px;}
+  #settings h2{font-size:17px; display:flex; align-items:center; gap:8px;}
+  #settings h2 .close{margin-left:auto; background:none; border:none; color:var(--dim); font-size:18px; cursor:pointer;}
+  .field label{display:block; font-size:13px; font-weight:bold; margin-bottom:6px;}
+  .field .hint{font-size:12px; color:var(--dim); margin-top:5px; line-height:1.4;}
+  .field input[type=text], .field input[type=password], .field textarea, .field select{
+    width:100%; background:var(--panel); border:1px solid #2e3040; border-radius:10px; color:var(--text);
+    padding:10px 12px; font-size:14px; outline:none; font-family:inherit;}
+  .field input:focus, .field textarea:focus, .field select:focus{border-color:var(--accent);}
+  .field textarea{resize:vertical; min-height:84px;}
+  .switchRow{display:flex; align-items:center; justify-content:space-between; background:var(--panel); border-radius:12px; padding:12px 14px;}
+  .switchRow .lbl{font-size:13px; font-weight:bold;}
+  .switchRow .hint{font-size:11px; color:var(--dim); margin-top:3px;}
+  .switch{position:relative; width:44px; height:24px; min-width:44px; cursor:pointer;}
+  .switch input{display:none;}
+  .slider{position:absolute; inset:0; background:#3a3c4a; border-radius:12px; transition:background .2s;}
+  .slider::before{content:""; position:absolute; width:18px; height:18px; border-radius:50%; background:#fff; top:3px; left:3px; transition:transform .2s;}
+  .switch input:checked + .slider{background:var(--accent);}
+  .switch input:checked + .slider::before{transform:translateX(20px);}
+  .tempRow{background:var(--panel); border-radius:12px; padding:12px 14px;}
+  .tempHead{display:flex; justify-content:space-between; font-size:13px; font-weight:bold; margin-bottom:8px;}
+  #tempVal{color:var(--accent);}
+  .tempRow input{width:100%; accent-color:var(--accent);}
+  .modelRow{display:flex; gap:8px;}
+  .modelRow select{flex:1;}
+  .refreshBtn{background:var(--panel); border:1px solid #2e3040; color:var(--dim); border-radius:10px; padding:0 12px; font-size:12px; cursor:pointer; white-space:nowrap;}
+  .refreshBtn:hover{color:var(--text);}
+  #notesBox{display:flex; flex-direction:column; gap:6px; margin-top:8px;}
+  .noteItem{display:flex; align-items:center; gap:8px; background:var(--panel); border-radius:8px; padding:7px 10px; font-size:12px; color:var(--dim);}
+  .noteItem span{flex:1;}
+  .noteItem button{background:none; border:none; color:var(--dim); cursor:pointer;}
+  .noteItem button:hover{color:var(--danger);}
+  .btnRow{display:flex; gap:10px; justify-content:flex-end;}
+  .btnRow .ghost{background:none; border:1px solid #2e3040; color:var(--dim); border-radius:10px; padding:10px 18px; cursor:pointer; font-size:14px;}
+  .btnRow .primary{background:var(--accent); border:none; color:#fff; border-radius:10px; padding:10px 22px; cursor:pointer; font-size:14px; font-weight:bold;}
+  .btnRow .primary:hover{background:var(--accent2);}
+
+  /* ---- Тост ---- */
+  #toast{position:fixed; bottom:76px; left:50%; transform:translateX(-50%) translateY(8px); background:var(--panel2); color:var(--text);
+    border:1px solid #3a3c4c; border-radius:10px; padding:9px 16px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:60; max-width:80vw;}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  @media (max-width:760px){
+    #sidebar{position:fixed; z-index:40; height:100%; transform:translateX(-100%); transition:transform .25s; box-shadow:4px 0 20px rgba(0,0,0,.5);}
+    #sidebar.open{transform:none;}
+    #burger{display:block;}
+    #messages{padding:16px 14px 8px;}
+    #composer{padding:8px 12px 14px;}
+    .mbody{max-width:86%;}
+  }
+</style>
+</head>
+<body>
+
+<aside id="sidebar">
+  <div class="logo">
+    <div class="mark">B</div>
+    <div>
+      <div class="name">Bebra</div>
+      <div class="sub">AI-помощник</div>
+    </div>
+  </div>
+  <button id="newChatBtn">+ Новый чат</button>
+  <input id="chatSearch" type="text" placeholder="Поиск по чатам">
+  <div id="chatList"></div>
+  <div class="sideFooter">
+    <button id="exportBtn">Экспорт</button>
+    <button id="settingsBtn">Настройки</button>
+  </div>
+</aside>
+
+<main id="main">
+  <div id="topbar">
+    <button id="burger">☰</button>
+    <div class="title" id="chatTitle">Bebra</div>
+    <button id="clearBtn" title="Очистить чат">🗑</button>
+  </div>
+
+  <div id="welcome">
+    <div class="big">B</div>
+    <h1>Bebra</h1>
+    <p>Твой ИИ-помощник. Спрашивай что угодно, проси написать код, рассказ или объяснение. Bebra запоминает, что ты рассказал, и умеет заглядывать в Википедию.</p>
+  </div>
+
+  <div id="messages" style="display:none;"></div>
+
+  <div id="composer">
+    <div class="inputWrap">
+      <textarea id="input" rows="1" placeholder="Напиши сообщение Bebra..."></textarea>
+      <button id="sendBtn">↑</button>
+    </div>
+    <div id="footNote">Bebra может ошибаться — проверяй важное.</div>
+  </div>
+</main>
+
+<div id="overlay">
+  <div id="settings">
+    <h2>⚙ Настройки Bebra <button class="close" id="closeSettings">✕</button></h2>
+
+    <div class="field">
+      <label>Адрес прокси</label>
+      <input type="text" id="setProxy" placeholder="https://твой-сайт.netlify.app">
+      <div class="hint">Свой прокси на Netlify. Через него Bebra ходит к API — сам сайт-прокси должен быть уже развёрнут.</div>
+    </div>
+
+    <div class="field">
+      <label>Режим API</label>
+      <select id="setMode">
+        <option value="openrouter">OpenRouter</option>
+        <option value="gigachat">GigaChat (Сбер)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>API-ключ</label>
+      <input type="password" id="setKey" placeholder="Ключ выбранного сервиса">
+      <div class="hint">Хранится только в твоём браузере.</div>
+    </div>
+
+    <div class="field">
+      <label>Модель</label>
+      <div class="modelRow">
+        <select id="setModel"></select>
+        <button class="refreshBtn" id="refreshModels">⟳ Список</button>
+      </div>
+    </div>
+
+    <div class="tempRow">
+      <div class="tempHead"><span>Температура</span><span id="tempVal">0.8</span></div>
+      <input type="range" id="setTemp" min="0" max="1.5" step="0.1">
+      <div class="hint">Ниже — ответы строже и точнее, выше — креативнее.</div>
+    </div>
+
+    <div class="switchRow">
+      <div>
+        <div class="lbl">Поиск в Википедии</div>
+        <div class="hint">Bebra сама ищет факты в Википедии, когда ты задаёшь вопрос о чём-то конкретном</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="setWiki"><span class="slider"></span></label>
+    </div>
+
+    <div class="field">
+      <label>Характер Bebra (системный промпт)</label>
+      <textarea id="setChar"></textarea>
+      <div class="hint">Тут прописан характер ассистента — можешь менять как хочешь.</div>
+    </div>
+
+    <div class="field">
+      <label>Твоё имя</label>
+      <input type="text" id="setName" placeholder="Как к тебе обращаться">
+    </div>
+
+    <div class="field">
+      <label>Расскажи о себе</label>
+      <textarea id="setAbout" placeholder="Например: увлекаюсь Minecraft и 3D-печатью, делаю игру FUFLO DASH"></textarea>
+      <div class="hint">Bebra будет учитывать это в разговоре.</div>
+    </div>
+
+    <div class="field" id="notesField">
+      <label>Заметки</label>
+      <div id="notesBox"></div>
+      <div class="hint">Добавляются прямо в чате фразой «запомни: ...»</div>
+    </div>
+
+    <div class="btnRow">
+      <button class="ghost" id="resetSettings">Сбросить</button>
+      <button class="primary" id="saveSettings">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+const LS_CHATS = 'bebra_chats_v3';
+const LS_SET = 'bebra_set_v3';
+const DEFAULT_CHAR = 'Ты — Bebra, дружелюбный и умный ИИ-помощник. Отвечай по-русски, живо и по делу. Пиши кратко, если вопрос простой, и подробно, если тема серьёзная. Можно слегка шутить, но без перегиба. Не выдумывай факты: если не уверен, скажи об этом прямо.';
+const BASE_MODELS = {
+  openrouter: ['deepseek/deepseek-chat-v3.1:free', 'deepseek/deepseek-r1:free', 'meta-llama/llama-3.3-70b-instruct:free', 'qwen/qwen-2.5-72b-instruct:free', 'google/gemma-3-27b-it:free'],
+  gigachat: ['GigaChat', 'GigaChat-Pro', 'GigaChat-Max']
+};
+let fetchedModels = {};
+
+const defaults = () => ({
+  proxy: '', apiKey: '', mode: 'openrouter',
+  model: 'deepseek/deepseek-chat-v3.1:free',
+  temp: 0.8, wiki: true, character: DEFAULT_CHAR,
+  name: '', about: '', notes: []
+});
+
+function loadSettings(){
+  let s = defaults();
+  try{
+    const raw = localStorage.getItem(LS_SET) || localStorage.getItem('bebra_set_v2') || localStorage.getItem('bebra_settings');
+    if(raw){
+      const old = JSON.parse(raw);
+      // миграция со старых версий: старый "Адрес API" от VseGPT/OpenRouter больше не нужен
+      if(old && typeof old === 'object'){
+        if(old.apiBase && /vsegpt|openrouter\.ai|pollinations/i.test(old.apiBase)){ delete old.apiBase; }
+        if(old.model && !String(old.model).includes('/') && old.mode !== 'gigachat'){ delete old.model; }
+        if(old.apiKey && !/^sk-or-|^sb_/.test(String(old.apiKey).slice(0,8)) && String(old.apiKey).length < 20 && old.mode !== 'gigachat'){ /* оставляем как есть */ }
+        s = Object.assign(s, old);
+      }
+    }
+  }catch(e){}
+  if(!s.model || (s.mode === 'openrouter' && !String(s.model).includes('/'))){
+    s.model = defaults().model;
+  }
+  return s;
+}
+
+let settings = loadSettings();
+let chats = [];
+try{ chats = JSON.parse(localStorage.getItem(LS_CHATS) || '[]'); }catch(e){ chats = []; }
+if(!Array.isArray(chats)) chats = [];
+let curId = chats.length ? chats[0].id : null;
+let generating = false;
+let typingTimer = null;
+
+function saveChats(){ localStorage.setItem(LS_CHATS, JSON.stringify(chats)); }
+function saveSettings(){ localStorage.setItem(LS_SET, JSON.stringify(settings)); }
+
+function curChat(){
+  let c = chats.find(x => x.id === curId);
+  if(!c){ c = newChat(true); }
+  return c;
+}
+function newChat(silent){
+  const c = { id: 'c' + Date.now() + Math.random().toString(36).slice(2,6), title: 'Новый чат', messages: [] };
+  chats.unshift(c);
+  curId = c.id;
+  saveChats();
+  if(!silent){ renderAll(); input.focus(); }
+  return c;
+}
+
+/* ---------- Рендер ---------- */
+const $ = id => document.getElementById(id);
+const chatList = $('chatList'), messagesEl = $('messages'), welcomeEl = $('welcome'),
+      input = $('input'), sendBtn = $('sendBtn'), toastEl = $('toast');
+
+function renderSidebar(filter){
+  chatList.innerHTML = '';
+  const f = (filter || '').trim().toLowerCase();
+  chats.forEach(c => {
+    if(f){
+      const hit = (c.title || '').toLowerCase().includes(f) ||
+        (c.messages || []).some(m => (m.content || '').toLowerCase().includes(f));
+      if(!hit) return;
+    }
+    const item = document.createElement('div');
+    item.className = 'chatItem' + (c.id === curId ? ' active' : '');
+    const dot = document.createElement('span'); dot.textContent = '•'; dot.style.color = 'var(--accent)';
+    const t = document.createElement('span'); t.className = 't'; t.textContent = c.title || 'Новый чат';
+    const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕'; del.title = 'Удалить чат';
+    del.onclick = ev => { ev.stopPropagation(); chats = chats.filter(x => x.id !== c.id); if(curId === c.id) curId = chats.length ? chats[0].id : null; saveChats(); renderAll(); };
+    item.append(dot, t, del);
+    item.onclick = () => { curId = c.id; renderAll(); closeSidebar(); };
+    chatList.appendChild(item);
+  });
+  if(!chatList.children.length){
+    const empty = document.createElement('div');
+    empty.style.cssText = 'padding:10px;font-size:12px;color:var(--dim);';
+    empty.textContent = f ? 'Ничего не найдено' : 'Чатов пока нет';
+    chatList.appendChild(empty);
+  }
+}
+
+function escNode(text){ const d = document.createElement('div'); d.textContent = text; return d.innerHTML; }
+function linkify(html){
+  return html.replace(/(https?:\/\/[^\s<]+)/g, u => '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>');
+}
+
+function renderChat(){
+  const c = curChat();
+  $('chatTitle').textContent = c.title || 'Новый чат';
+  messagesEl.innerHTML = '';
+  if(!c.messages.length){
+    welcomeEl.style.display = 'flex';
+    messagesEl.style.display = 'none';
+    return;
+  }
+  welcomeEl.style.display = 'none';
+  messagesEl.style.display = 'flex';
+  c.messages.forEach((m, i) => {
+    const isLastAssistant = m.role === 'assistant' && i === c.messages.length - 1;
+    messagesEl.appendChild(renderMsg(m, isLastAssistant));
+  });
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function renderMsg(m, showActions, wasWiki){
+  const row = document.createElement('div');
+  row.className = 'row ' + (m.role === 'user' ? 'user' : 'bebra');
+  const ava = document.createElement('div');
+  ava.className = 'ava ' + (m.role === 'user' ? 'u' : 'b');
+  ava.textContent = m.role === 'user' ? 'Я' : 'B';
+  const body = document.createElement('div');
+  body.className = 'mbody';
+  const who = document.createElement('div');
+  who.className = 'who';
+  who.textContent = m.role === 'user' ? 'Ты' : 'Bebra';
+  const txt = document.createElement('div');
+  if(m.error){
+    txt.className = 'merr';
+    txt.textContent = '⚠ ' + m.content;
+  } else {
+    txt.className = 'mtext';
+    txt.innerHTML = linkify(escNode(m.content));
+  }
+  if(wasWiki){
+    const tag = document.createElement('span');
+    tag.className = 'wikiTag';
+    tag.textContent = 'поиск в Википедии';
+    body.appendChild(tag);
+  }
+  body.append(who, txt);
+  if(showActions && !m.error){
+    const acts = document.createElement('div');
+    acts.className = 'acts';
+    const copyBtn = document.createElement('button');
+    copyBtn.textContent = 'Копировать';
+    copyBtn.onclick = () => { navigator.clipboard.writeText(m.content || ''); toast('Скопировано'); };
+    const againBtn = document.createElement('button');
+    againBtn.textContent = 'Заново';
+    againBtn.onclick = regenerate;
+    acts.append(copyBtn, againBtn);
+    body.appendChild(acts);
+  }
+  row.append(ava, body);
+  return row;
+}
+
+function renderAll(){ renderSidebar($('chatSearch').value); renderChat(); }
+
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastEl._t);
+  toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+/* ---------- Системный промпт и память ---------- */
+function buildSystem(){
+  let s = (settings.character || DEFAULT_CHAR).trim();
+  const info = [];
+  if(settings.name) info.push('Имя: ' + settings.name);
+  if(settings.about) info.push('О пользователе: ' + settings.about);
+  if((settings.notes || []).length) info.push('Заметки о пользователе: ' + settings.notes.join(' | '));
+  if(info.length) s += '\n\nИнформация о пользователе:\n' + info.join('\n') + '\nУчитывай это в ответах и обращайся к пользователю по имени, если оно известно.';
+  return s;
+}
+
+function extractMemory(text){
+  const m = text.match(/запомни\s*[:\-—]?\s*(.+)/i);
+  if(m && m[1].trim()){
+    const note = m[1].trim();
+    settings.notes = settings.notes || [];
+    if(!settings.notes.includes(note)){
+      settings.notes.push(note);
+      saveSettings();
+      renderNotes();
+      toast('Запомнила: ' + (note.length > 40 ? note.slice(0, 40) + '…' : note));
+    }
+  }
+  const n = text.match(/меня зовут\s+([^\.\n,!?]+)/i);
+  if(n && n[1].trim()){
+    settings.name = n[1].trim();
+    saveSettings();
+    toast('Приятно познакомиться, ' + settings.name + '!');
+  }
+}
+
+/* ---------- Википедия ---------- */
+async function wikiSearch(q){
+  try{
+    const clean = q.replace(/[?!.]/g, ' ').trim().slice(0, 120);
+    const searchUrl = 'https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=' +
+      encodeURIComponent(clean) + '&format=json&origin=*&srlimit=2';
+    const r1 = await fetch(searchUrl);
+    const j1 = await r1.json();
+    const hits = (j1.query && j1.query.search) || [];
+    if(!hits.length) return '';
+    const title = hits[0].title;
+    const sumUrl = 'https://ru.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title);
+    const r2 = await fetch(sumUrl);
+    const j2 = await r2.json();
+    const extract = j2.extract || '';
+    if(!extract) return '';
+    return 'Справка из Википедии (статья «' + title + '»):\n' + extract.slice(0, 1200) +
+      '\nИспользуй эту справку для ответа, если она уместна.';
+  }catch(e){ return ''; }
+}
+function needsWiki(q){
+  return /(что так|кто так|как работает|почему|когда|где|сколько|какой|какая|какие|история|расскажи про|расскажи о)/i.test(q);
+}
+
+/* ---------- Запрос к API через прокси ---------- */
+async function callAPI(messages){
+  const proxy = (settings.proxy || '').trim().replace(/\/+$/, '');
+  if(!proxy) throw new Error('Укажи адрес прокси в настройках — это адрес твоего сайта на Netlify (вида https://что-то.netlify.app).');
+  const res = await fetch(proxy + '/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      mode: settings.mode,
+      model: settings.model,
+      apiKey: settings.apiKey,
+      temperature: +settings.temp,
+      maxTokens: 700,
+      messages: messages
+    })
+  });
+  if(!res.ok){
+    let detail = '';
+    try{
+      const j = await res.json();
+      detail = (j.error && (j.error.message || j.error)) || j.message || JSON.stringify(j).slice(0, 300);
+    }catch(e){ detail = (await res.text().catch(() => '')).slice(0, 300); }
+    if(res.status === 401 || res.status === 403) throw new Error('Ключ не принят или доступ ограничен (' + res.status + '). ' + detail);
+    if(res.status === 402) throw new Error('Закончились кредиты на балансе API. ' + detail);
+    if(res.status === 429) throw new Error('Слишком много запросов — подожди пару секунд и попробуй снова. ' + detail);
+    throw new Error('Ошибка API ' + res.status + '. ' + detail);
+  }
+  const data = await res.json();
+  const c = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if(!c || !String(c).trim()) throw new Error('Модель вернула пустой ответ. Попробуй ещё раз или поменяй модель в настройках.');
+  return String(c).trim();
+}
+
+async function fetchModels(){
+  const proxy = (settings.proxy || '').trim().replace(/\/+$/, '');
+  if(!proxy){ toast('Сначала укажи адрес прокси'); return; }
+  try{
+    const res = await fetch(proxy + '/api/models?mode=' + settings.mode);
+    const j = await res.json();
+    const list = (j.models || []).map(m => typeof m === 'string' ? { id: m, name: m } : m);
+    if(!list.length){ toast('Список пуст'); return; }
+    fetchedModels[settings.mode] = list;
+    fillModelSelect();
+    toast('Список моделей обновлён: ' + list.length);
+  }catch(e){ toast('Не удалось получить список моделей'); }
+}
+
+function fillModelSelect(){
+  const sel = $('setModel');
+  const list = fetchedModels[settings.mode] || (BASE_MODELS[settings.mode] || []).map(id => ({ id, name: id }));
+  sel.innerHTML = '';
+  list.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = (m.name && m.name !== m.id) ? m.name + ' · ' + m.id : m.id;
+    sel.appendChild(opt);
+  });
+  const custom = document.createElement('option');
+  custom.value = '__custom__';
+  custom.textContent = 'Своя модель…';
+  sel.appendChild(custom);
+  sel.value = list.some(m => m.id === settings.model) ? settings.model : '__custom__';
+  if(sel.value === '__custom__'){
+    const opt = document.createElement('option');
+    opt.value = settings.model;
+    opt.textContent = settings.model + ' (из настроек)';
+    sel.insertBefore(opt, custom);
+    sel.value = settings.model;
+  }
+}
+
+/* ---------- Отправка ---------- */
+async function send(){
+  const text = input.value.trim();
+  if(!text || generating) return;
+  if(typingTimer){ clearInterval(typingTimer); typingTimer = null; }
+  const c = curChat();
+  if(!c.messages.length){
+    c.title = text.slice(0, 40) || 'Новый чат';
+  }
+  extractMemory(text);
+  c.messages.push({ role: 'user', content: text });
+  saveChats();
+  input.value = '';
+  input.style.height = 'auto';
+  renderSidebar($('chatSearch').value);
+  renderChat();
+
+  generating = true;
+  sendBtn.classList.add('stop');
+  sendBtn.textContent = '■';
+
+  const holder = document.createElement('div');
+  holder.className = 'row bebra';
+  let wasWiki = false;
+  try{
+    const msgs = [{ role: 'system', content: buildSystem() }];
+    if(settings.wiki && needsWiki(text)){
+      msgs.push({ role: 'system', content: 'Сейчас идёт поиск справки…' });
+      const wiki = await wikiSearch(text);
+      msgs.pop();
+      if(wiki){
+        wasWiki = true;
+        msgs.push({ role: 'system', content: wiki });
+      }
+    }
+    const history = c.messages.slice(-20).map(m => ({ role: m.role, content: m.content }));
+    msgs.push(...history);
+    const answer = await callAPI(msgs);
+    // эффект печати
+    const ava = document.createElement('div'); ava.className = 'ava b'; ava.textContent = 'B';
+    const body = document.createElement('div'); body.className = 'mbody';
+    if(wasWiki){
+      const tag = document.createElement('span'); tag.className = 'wikiTag'; tag.textContent = 'поиск в Википедии';
+      body.appendChild(tag);
+    }
+    const who = document.createElement('div'); who.className = 'who'; who.textContent = 'Bebra';
+    const txt = document.createElement('div'); txt.className = 'mtext';
+    body.append(who, txt);
+    holder.append(ava, body);
+    messagesEl.appendChild(holder);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    let i = 0;
+    await new Promise(resolve => {
+      typingTimer = setInterval(() => {
+        i = Math.min(answer.length, i + 3);
+        txt.innerHTML = linkify(escNode(answer.slice(0, i)));
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+        if(i >= answer.length){ clearInterval(typingTimer); typingTimer = null; resolve(); }
+      }, 12);
+    });
+    c.messages.push({ role: 'assistant', content: answer });
+    saveChats();
+    renderChat();
+  }catch(err){
+    c.messages.push({ role: 'assistant', content: err.message || 'Неизвестная ошибка', error: true });
+    saveChats();
+    renderChat();
+  }finally{
+    generating = false;
+    sendBtn.classList.remove('stop');
+    sendBtn.textContent = '↑';
+    holder.remove();
+  }
+}
+
+function regenerate(){
+  const c = curChat();
+  if(generating || !c.messages.length) return;
+  if(c.messages[c.messages.length - 1].role === 'assistant') c.messages.pop();
+  saveChats();
+  const lastUser = [...c.messages].reverse().find(m => m.role === 'user');
+  if(lastUser) input.value = lastUser.content;
+  if(lastUser){ c.messages.pop(); saveChats(); renderChat(); }
+  send();
+}
+
+/* ---------- Действия ---------- */
+sendBtn.onclick = () => { if(generating){ if(typingTimer){ clearInterval(typingTimer); typingTimer = null; } } else send(); };
+input.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
+});
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+});
+$('newChatBtn').onclick = () => { newChat(); closeSidebar(); };
+$('chatSearch').addEventListener('input', e => renderSidebar(e.target.value));
+$('clearBtn').onclick = () => {
+  const c = curChat();
+  if(!c.messages.length) return;
+  c.messages = [];
+  c.title = 'Новый чат';
+  saveChats();
+  renderAll();
+  toast('Чат очищен');
+};
+$('exportBtn').onclick = () => {
+  const c = curChat();
+  if(!c.messages.length){ toast('Пока нечего экспортировать'); return; }
+  let out = 'Чат: ' + c.title + '\n\n';
+  c.messages.forEach(m => { out += (m.role === 'user' ? 'Ты' : 'Bebra') + ':\n' + m.content + '\n\n'; });
+  const blob = new Blob([out], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'bebra-chat.txt';
+  a.click();
+};
+function closeSidebar(){ $('sidebar').classList.remove('open'); }
+$('burger').onclick = () => $('sidebar').classList.toggle('open');
+
+/* ---------- Настройки ---------- */
+function openSettings(){
+  $('setProxy').value = settings.proxy || '';
+  $('setKey').value = settings.apiKey || '';
+  $('setMode').value = settings.mode;
+  $('setTemp').value = settings.temp;
+  $('tempVal').textContent = (+settings.temp).toFixed(1);
+  $('setWiki').checked = !!settings.wiki;
+  $('setChar').value = settings.character || DEFAULT_CHAR;
+  $('setName').value = settings.name || '';
+  $('setAbout').value = settings.about || '';
+  fillModelSelect();
+  renderNotes();
+  $('overlay').classList.add('open');
+}
+$('settingsBtn').onclick = openSettings;
+$('closeSettings').onclick = () => $('overlay').classList.remove('open');
+$('overlay').addEventListener('click', e => { if(e.target === $('overlay')) $('overlay').classList.remove('open'); });
+$('setTemp').addEventListener('input', e => $('tempVal').textContent = (+e.target.value).toFixed(1));
+$('setMode').addEventListener('change', e => {
+  settings.mode = e.target.value;
+  if(!fetchedModels[settings.mode]) fillModelSelect();
+  fillModelSelect();
+});
+$('refreshModels').onclick = fetchModels;
+$('setModel').addEventListener('change', e => {
+  if(e.target.value === '__custom__'){
+    const v = prompt('Введи id модели (например deepseek/deepseek-chat-v3.1:free):');
+    if(v && v.trim()){ settings.model = v.trim(); }
+    fillModelSelect();
+  } else {
+    settings.model = e.target.value;
+  }
+});
+function renderNotes(){
+  const box = $('notesBox');
+  box.innerHTML = '';
+  (settings.notes || []).forEach((note, i) => {
+    const item = document.createElement('div');
+    item.className = 'noteItem';
+    const span = document.createElement('span');
+    span.textContent = note;
+    const del = document.createElement('button');
+    del.textContent = '✕';
+    del.onclick = () => { settings.notes.splice(i, 1); saveSettings(); renderNotes(); };
+    item.append(span, del);
+    box.appendChild(item);
+  });
+  $('notesField').style.display = (settings.notes || []).length ? 'block' : 'none';
+}
+$('saveSettings').onclick = () => {
+  settings.proxy = $('setProxy').value.trim();
+  settings.apiKey = $('setKey').value.trim();
+  settings.mode = $('setMode').value;
+  if($('setModel').value !== '__custom__') settings.model = $('setModel').value;
+  settings.temp = +$('setTemp').value;
+  settings.wiki = $('setWiki').checked;
+  settings.character = $('setChar').value.trim() || DEFAULT_CHAR;
+  settings.name = $('setName').value.trim();
+  settings.about = $('setAbout').value.trim();
+  saveSettings();
+  $('overlay').classList.remove('open');
+  toast('Настройки сохранены');
+};
+$('resetSettings').onclick = () => {
+  if(!confirm('Сбросить все настройки Bebra к исходным?')) return;
+  settings = defaults();
+  saveSettings();
+  localStorage.removeItem(LS_CHATS);
+  chats = [];
+  curId = null;
+  newChat(true);
+  openSettings();
+  renderAll();
+};
+
+/* ---------- Старт ---------- */
+if(!curId) newChat(true);
+renderAll();
+</script>
+</body>
+</html>
